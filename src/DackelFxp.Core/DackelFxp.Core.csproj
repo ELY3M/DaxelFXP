@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\DackelFxp.Ftp\DackelFxp.Ftp.csproj" />
+    <ProjectReference Include="..\DackelFxp.Sftp\DackelFxp.Sftp.csproj" />
+    <PackageReference Include="System.IO.Hashing" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DackelFxp.Core.Tests" />
+  </ItemGroup>
+</Project>

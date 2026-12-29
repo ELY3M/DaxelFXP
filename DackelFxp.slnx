@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DackelFxp.App/DackelFxp.App.csproj" />
+    <Project Path="src/DackelFxp.Core/DackelFxp.Core.csproj" />
+    <Project Path="src/DackelFxp.Ftp/DackelFxp.Ftp.csproj" />
+    <Project Path="src/DackelFxp.Sftp/DackelFxp.Sftp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DackelFxp.App.Tests/DackelFxp.App.Tests.csproj" />
+    <Project Path="tests/DackelFxp.Core.Tests/DackelFxp.Core.Tests.csproj" />
+    <Project Path="tests/DackelFxp.Ftp.Tests/DackelFxp.Ftp.Tests.csproj" />
+    <Project Path="tests/DackelFxp.IntegrationTests/DackelFxp.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/DackelFxp.DevServer/DackelFxp.DevServer.csproj" />
+  </Folder>
+</Solution>

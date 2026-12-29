@@ -1,0 +1,206 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DackelFxp.App.ViewModels"
+        xmlns:sites="using:DackelFxp.Core.Sites"
+        xmlns:conv="using:DackelFxp.App.Converters"
+        x:Class="DackelFxp.App.Views.Dialogs.SiteManagerWindow"
+        x:DataType="vm:SiteManagerViewModel"
+        Title="{DynamicResource Title_SiteManager}" Width="960" Height="640" MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Styles>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,3" />
+    </Style>
+    <Style Selector="Grid.form > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,3,12,3" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="10">
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+        <Button Content="{DynamicResource Site_NewSite}" Command="{Binding NewSiteCommand}" />
+        <Button Content="{DynamicResource Site_NewGroup}" Command="{Binding NewGroupCommand}" />
+        <Button Content="{Binding FlashFxpImportLabel}" Command="{Binding ImportFlashFxpCommand}" CommandParameter="{Binding $parent[Window]}" />
+        <Button Content="{DynamicResource Btn_Copy}" Command="{Binding DuplicateCommand}" IsEnabled="{Binding HasSite}" />
+        <Button Content="{DynamicResource Ctx_Delete}" Command="{Binding DeleteCommand}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+        <Button Content="{DynamicResource Btn_Save}" Command="{Binding SaveCommand}" IsEnabled="{Binding HasSite}" />
+        <Button Content="{DynamicResource Site_ConnectLeft}" Command="{Binding ConnectLeftCommand}" IsEnabled="{Binding HasSite}" IsDefault="{Binding !DefaultRightPane}" />
+        <Button Content="{DynamicResource Site_ConnectRight}" Command="{Binding ConnectRightCommand}" IsEnabled="{Binding HasSite}" IsDefault="{Binding DefaultRightPane}" />
+        <Button Content="{DynamicResource Btn_Close}" Command="{Binding CancelCommand}" IsCancel="True" />
+      </StackPanel>
+    </DockPanel>
+
+    <Grid ColumnDefinitions="260,8,*">
+      <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" DoubleTapped="OnSiteDoubleTapped">
+        <TreeView.ItemContainerTheme>
+          <ControlTheme TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}" x:DataType="vm:SiteTreeNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+          </ControlTheme>
+        </TreeView.ItemContainerTheme>
+        <TreeView.ItemTemplate>
+          <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:SiteTreeNode">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Width="14" Height="14" Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
+              <TextBlock Text="{Binding Name}" />
+            </StackPanel>
+          </TreeDataTemplate>
+        </TreeView.ItemTemplate>
+      </TreeView>
+
+      <TextBlock Grid.Column="2" Text="{DynamicResource Site_SelectHint}" IsVisible="{Binding !HasSite}" Classes="muted"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+      <TabControl Grid.Column="2" IsVisible="{Binding HasSite}">
+        <TabItem Header="{DynamicResource Tab_General}">
+          <ScrollViewer>
+            <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4,8">
+              <TextBlock Grid.Row="0" Text="Name" />
+              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EditSite.Name}" />
+              <TextBlock Grid.Row="1" Text="{DynamicResource Site_Group}" />
+              <AutoCompleteBox Grid.Row="1" Grid.Column="1" Text="{Binding EditSite.Group}" ItemsSource="{Binding Groups}" FilterMode="StartsWith" />
+              <TextBlock Grid.Row="2" Text="{DynamicResource Site_Protocol}" />
+              <ComboBox x:Name="ProtocolBox" Classes="enum" Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:SiteManagerViewModel.Protocols}" SelectedItem="{Binding Protocol}" />
+              <TextBlock Grid.Row="3" Text="Host" />
+              <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto,140">
+                <TextBox Text="{Binding EditSite.Host}" PlaceholderText="ftp.example.org" />
+                <TextBlock Grid.Column="1" Text="Port" VerticalAlignment="Center" Margin="10,0,6,0" />
+                <NumericUpDown x:Name="PortBox" Grid.Column="2" Value="{Binding Port}" Minimum="1" Maximum="65535" FormatString="0" />
+              </Grid>
+              <TextBlock Grid.Row="4" Text="{DynamicResource Lbl_User}" />
+              <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,190" ColumnSpacing="6">
+                <TextBox x:Name="UserBox" Text="{Binding EditSite.User}" IsEnabled="{Binding UsesUser}" />
+                <ComboBox x:Name="LoginBox" Grid.Column="1" Classes="enum" HorizontalAlignment="Stretch" ItemsSource="{Binding LoginTypes}" SelectedItem="{Binding LoginType}"
+                          ToolTip.Tip="{DynamicResource Site_LoginTip}" />
+              </Grid>
+              <TextBlock Grid.Row="5" Text="{DynamicResource Lbl_Password}" />
+              <TextBox x:Name="PasswordBox" Grid.Row="5" Grid.Column="1" IsEnabled="{Binding UsesPassword}" Text="{Binding EditSite.Password}" PasswordChar="•" RevealPassword="False" />
+
+              <!-- FTP/FTPS only -->
+              <TextBlock Grid.Row="6" Text="{DynamicResource Site_Encryption}" IsVisible="{Binding IsFtp}" />
+              <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsFtp}">
+                <ComboBox Classes="enum" ItemsSource="{x:Static vm:SiteManagerViewModel.TlsModes}" SelectedItem="{Binding EditSite.TlsMode}" />
+                <TextBlock Text="{DynamicResource Site_TlsVersion}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <ComboBox Classes="enum" ItemsSource="{x:Static vm:SiteManagerViewModel.TlsVersions}" SelectedItem="{Binding EditSite.TlsVersion}" ToolTip.Tip="{DynamicResource Site_TlsVersionTip}" />
+              </StackPanel>
+              <TextBlock Grid.Row="7" Text="" IsVisible="{Binding IsFtp}" />
+              <StackPanel Grid.Row="7" Grid.Column="1" Spacing="2" IsVisible="{Binding IsFtp}">
+                <CheckBox Content="{DynamicResource Site_ProtectData}" IsChecked="{Binding EditSite.ProtectData}" />
+                <CheckBox Content="{DynamicResource Site_Ccc}" IsChecked="{Binding EditSite.ClearControlChannel}" />
+              </StackPanel>
+              <TextBlock Grid.Row="8" Text="{DynamicResource Site_Certificate}" IsVisible="{Binding IsFtp}" />
+              <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding EditSite.TrustedCertificate}" PlaceholderText="{DynamicResource Site_CertPlaceholder}" FontSize="11" IsVisible="{Binding IsFtp}" />
+
+              <TextBlock Grid.Row="9" Text="{DynamicResource Site_ClientCert}" IsVisible="{Binding IsFtp}" />
+              <Grid Grid.Row="9" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding IsFtp}">
+                <TextBox x:Name="ClientCertBox" Text="{Binding ClientCertificatePath}" PlaceholderText="{DynamicResource Site_ClientCertPlaceholder}" />
+                <Button Grid.Column="1" Content="..." Command="{Binding BrowseClientCertificateCommand}" ToolTip.Tip="{DynamicResource Site_ClientCertBrowse}" />
+              </Grid>
+              <TextBlock Grid.Row="10" Text="{DynamicResource Site_KeyPassphrase}" IsVisible="{Binding IsFtp}" />
+              <TextBox x:Name="ClientCertPassphraseBox" Grid.Row="10" Grid.Column="1" Text="{Binding ClientCertificatePassphrase}" PasswordChar="•" RevealPassword="False"
+                       IsEnabled="{Binding ClientCertificateUsesPassphrase}" IsVisible="{Binding IsFtp}" />
+              <Panel Grid.Row="11" Grid.Column="1" IsVisible="{Binding IsFtp}">
+                <TextBlock Text="{Binding ClientCertificateStatus}" Classes="muted" Classes.problem="{Binding ClientCertificateHasProblem}" TextWrapping="Wrap"
+                           IsVisible="{Binding ClientCertificateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </Panel>
+
+              <!-- SFTP only -->
+              <TextBlock Grid.Row="12" Text="{DynamicResource Site_KeyFile}" IsVisible="{Binding IsSftp}" />
+              <Grid Grid.Row="12" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding IsSftp}">
+                <TextBox x:Name="KeyFileBox" Text="{Binding EditSite.PrivateKeyPath}" PlaceholderText="{DynamicResource Site_KeyFilePlaceholder}" />
+                <Button Grid.Column="1" Content="..." Command="{Binding BrowseKeyCommand}" ToolTip.Tip="{DynamicResource Site_KeyFileBrowse}" />
+              </Grid>
+              <TextBlock Grid.Row="13" Text="{DynamicResource Site_KeyPassphrase}" IsVisible="{Binding IsSftp}" />
+              <TextBox Grid.Row="13" Grid.Column="1" Text="{Binding EditSite.KeyPassphrase}" PasswordChar="•" RevealPassword="False" IsVisible="{Binding IsSftp}" />
+              <TextBlock Grid.Row="14" Text="{DynamicResource Site_HostKey}" IsVisible="{Binding IsSftp}" />
+              <TextBox Grid.Row="14" Grid.Column="1" Text="{Binding EditSite.TrustedHostKey}" PlaceholderText="{DynamicResource Site_HostKeyPlaceholder}" FontSize="11" IsVisible="{Binding IsSftp}" />
+              <TextBlock Grid.Row="15" Grid.Column="1" Text="{DynamicResource Site_SftpHelp}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding IsSftp}" />
+
+              <TextBlock Grid.Row="16" Text="{DynamicResource Site_Notes}" VerticalAlignment="Top" />
+              <TextBox Grid.Row="16" Grid.Column="1" Text="{Binding EditSite.Notes}" AcceptsReturn="True" Height="90" TextWrapping="Wrap" />
+            </Grid>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="{DynamicResource Tab_Connection}">
+          <ScrollViewer>
+            <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4,8">
+              <TextBlock Grid.Row="0" Text="{DynamicResource Site_DataMode}" IsVisible="{Binding IsFtp}" />
+              <ComboBox Classes="enum" Grid.Row="0" Grid.Column="1" ItemsSource="{x:Static vm:SiteManagerViewModel.DataModes}" SelectedItem="{Binding EditSite.DataMode}" IsVisible="{Binding IsFtp}" />
+              <TextBlock Grid.Row="1" Text="" IsVisible="{Binding IsFtp}" />
+              <CheckBox Grid.Row="1" Grid.Column="1" Content="{DynamicResource Site_PasvNat}" IsChecked="{Binding EditSite.PassiveUseControlHost}" IsVisible="{Binding IsFtp}" />
+              <TextBlock Grid.Row="2" Text="Listing" IsVisible="{Binding IsFtp}" />
+              <ComboBox Classes="enum" Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:SiteManagerViewModel.ListMethods}" SelectedItem="{Binding EditSite.ListMethod}" IsVisible="{Binding IsFtp}" />
+              <TextBlock Grid.Row="3" Text="PRET" IsVisible="{Binding IsFtp}" />
+              <ComboBox Classes="enum" Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static vm:SiteManagerViewModel.PretModes}" SelectedItem="{Binding EditSite.PretMode}" IsVisible="{Binding IsFtp}" />
+              <TextBlock Grid.Row="4" Text="{DynamicResource Site_Encoding}" />
+              <ComboBox Classes="enum" Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Encodings}" SelectedItem="{Binding EditSite.Encoding}" />
+              <TextBlock Grid.Row="5" Text="{DynamicResource Site_TimeZone}" IsVisible="{Binding IsFtp}" />
+              <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding EditSite.TimeZoneOffsetHours}" Minimum="-14" Maximum="14" Increment="0.5" FormatString="0.0" Width="120" HorizontalAlignment="Left" IsVisible="{Binding IsFtp}" />
+              <TextBlock Grid.Row="6" Text="{DynamicResource Site_MaxConnections}" />
+              <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding EditSite.MaxConnections}" Minimum="1" Maximum="20" FormatString="0" Width="120" HorizontalAlignment="Left" />
+              <TextBlock Grid.Row="7" Text="{DynamicResource Site_KeepAlive}" />
+              <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding EditSite.KeepAliveSeconds}" Minimum="0" Maximum="3600" FormatString="0" Width="120" HorizontalAlignment="Left" />
+              <TextBlock Grid.Row="8" Text="{DynamicResource Site_Retries}" />
+              <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <NumericUpDown Value="{Binding EditSite.RetryCount}" Minimum="0" Maximum="100" FormatString="0" Width="120" />
+                <TextBlock Text="{DynamicResource Site_RetryDelay}" VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding EditSite.RetryDelaySeconds}" Minimum="0" Maximum="3600" FormatString="0" Width="120" />
+              </StackPanel>
+              <TextBlock Grid.Row="9" Text="{DynamicResource Site_SpeedLimit}" />
+              <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{DynamicResource Site_LimitDown}" VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding EditSite.DownloadLimitKb}" Minimum="0" Maximum="10000000" FormatString="0" Width="130" />
+                <TextBlock Text="{DynamicResource Site_LimitUp}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <NumericUpDown Value="{Binding EditSite.UploadLimitKb}" Minimum="0" Maximum="10000000" FormatString="0" Width="130" />
+              </StackPanel>
+              <TextBlock Grid.Row="10" Text="{DynamicResource Site_LoginCommands}" VerticalAlignment="Top" IsVisible="{Binding IsFtp}" />
+              <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding EditSite.LoginCommands}" PlaceholderText="{DynamicResource Site_LoginCommandsPlaceholder}"
+                       AcceptsReturn="True" Height="76" TextWrapping="Wrap" IsVisible="{Binding IsFtp}" />
+            </Grid>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="FXP" IsVisible="{Binding IsFtp}">
+          <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="4,8">
+            <CheckBox x:Name="DisableFxpBox" Grid.Column="1" Content="{DynamicResource Site_DisableFxp}" IsChecked="{Binding DisableFxp}" />
+            <TextBlock Grid.Row="1" Text="Secure FXP" />
+            <ComboBox IsEnabled="{Binding !DisableFxp}" Classes="enum" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:SiteManagerViewModel.FxpSecureModes}" SelectedItem="{Binding EditSite.FxpSecureMode}" />
+            <TextBlock Grid.Row="2" Text="" />
+            <CheckBox IsEnabled="{Binding !DisableFxp}" Grid.Row="2" Grid.Column="1" Content="{DynamicResource Site_FxpAllowClear}" IsChecked="{Binding EditSite.FxpAllowClear}" />
+            <TextBlock Grid.Row="3" Text="{DynamicResource Site_PasvSide}" />
+            <ComboBox IsEnabled="{Binding !DisableFxp}" Classes="enum" Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static vm:SiteManagerViewModel.FxpPassiveSides}" SelectedItem="{Binding EditSite.FxpPassiveSide}" />
+            <TextBlock Grid.Row="4" Grid.ColumnSpan="2" TextWrapping="Wrap" Classes="muted" Margin="0,12,0,0"
+                       Text="{DynamicResource Site_FxpHelp}" />
+          </Grid>
+        </TabItem>
+
+        <TabItem Header="{DynamicResource Tab_PathsBookmarks}">
+          <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Margin="4,8">
+            <TextBlock Grid.Row="0" Text="{DynamicResource Site_RemotePath}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EditSite.RemotePath}" PlaceholderText="{DynamicResource Site_RemotePathPlaceholder}" />
+            <TextBlock Grid.Row="1" Text="{DynamicResource Site_LocalPath}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EditSite.LocalPath}" PlaceholderText="{DynamicResource Site_LocalPathPlaceholder}" />
+            <TextBlock Grid.Row="2" Text="{DynamicResource Site_Skiplist}" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SkipLists}" SelectedItem="{Binding EditSite.SkipListName}" PlaceholderText="{DynamicResource Skip_DefaultName}" />
+            <TextBlock Grid.Row="3" Text="{DynamicResource Pane_Bookmarks}" />
+            <ListBox Grid.Row="4" Grid.ColumnSpan="2" ItemsSource="{Binding Bookmarks}" SelectedItem="{Binding SelectedBookmark}" MinHeight="120">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="sites:Bookmark">
+                  <TextBlock>
+                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                    <Run Text="{Binding RemotePath, Mode=OneWay}" />
+                  </TextBlock>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="5" Grid.Column="1" Content="{DynamicResource Site_RemoveBookmark}" Command="{Binding RemoveBookmarkCommand}" HorizontalAlignment="Right" />
+          </Grid>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</Window>
