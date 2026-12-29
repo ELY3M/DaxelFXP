@@ -74,7 +74,7 @@ jobs:
           prerelease: false    
           tag_name: ${{ env.NOW }}
           body: ${{ github.event.head_commit.message }}
-          files: ${{ github.workspace }}/windows-release.zip, ${{ github.workspace }}/linux-release.zip
+          files: ${{ github.workspace }}/win-x64/DaxelFXP.exe, ${{ github.workspace }}/linux-x64/DaxelFXP
           name: "Release ${{ env.NOW }}"
         env:
           GITHUB_TOKEN: ${{ github.token }} 
