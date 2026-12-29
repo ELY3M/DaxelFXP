@@ -15,7 +15,7 @@ jobs:
           fetch-depth: 0
       - name: Sync with Woozy-Numbat/DaxelFXP
         run: |
-          git remote add upstream git@github.com:Woozy-Numbat/DaxelFXP.git
+          git remote add upstream https://github.com/Woozy-Numbat/DaxelFXP.git
           git fetch upstream
           git push origin refs/remotes/upstream/*:refs/heads/* --force
           git push origin --tags --force
